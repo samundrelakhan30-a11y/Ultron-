@@ -30,15 +30,17 @@ object GeminiModels {
      * The best general model among [ids] ("gemini-2.5-flash" or "models/gemini-2.5-flash"): stable before preview, then
      * the newest version, then Flash (quick enough for a voice assistant) before Pro before Flash-Lite. Null if none fit.
      */
+    private fun pick(ids: List<String>): String? = ids
+    .map { it.removePrefix("models/").trim() }
     .filter { id -> id.startsWith("gemini-") && id != "gemini-4-argon" && NOT_FOR_CHAT.none { it in id } }
-        .distinct()
-        .sortedWith(
-            compareBy<String> { if ("preview" in it || "latest" in it) 1 else 0 }
-                .thenByDescending { version(it) }
-                .thenBy { tier(it) }
-                .thenBy { it.length },
-        )
-        .firstOrNull()
+    .distinct()
+    .sortedWith(
+        compareBy<String> { if ("preview" in it || "latest" in it) 1 else 0 }
+            .thenByDescending { version(it) }
+            .thenBy { tier(it) }
+            .thenBy { it.length },
+    )
+    .firstOrNull()
 
     private fun version(id: String): Double =
         Regex("""^gemini-(\d+(?:\.\d+)?)""").find(id)?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
