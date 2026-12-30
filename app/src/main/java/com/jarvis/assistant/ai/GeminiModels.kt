@@ -30,9 +30,7 @@ object GeminiModels {
      * The best general model among [ids] ("gemini-2.5-flash" or "models/gemini-2.5-flash"): stable before preview, then
      * the newest version, then Flash (quick enough for a voice assistant) before Pro before Flash-Lite. Null if none fit.
      */
-    fun pick(ids: List<String>): String? = ids
-        .map { it.removePrefix("models/").trim() }
-        .filter { id -> id.startsWith("gemini-") && NOT_FOR_CHAT.none { it in id } }
+    .filter { id -> id.startsWith("gemini-") && id != "gemini-4-argon" && NOT_FOR_CHAT.none { it in id } }
         .distinct()
         .sortedWith(
             compareBy<String> { if ("preview" in it || "latest" in it) 1 else 0 }
@@ -64,7 +62,11 @@ object GeminiModels {
     fun forgetSpeech(apiKey: String) { cache.remove("tts:" + apiKey.hashCode()) }
 
     /** Forgets the model picked for [config]'s key (it stopped working), so the next [resolve] asks Google again. */
-    fun forget(config: ProviderConfig) { cache.remove(config.apiKey.hashCode().toString()) }
+    fun forget(config: ProviderConfig) {
+    val key = config.apiKey.hashCode().toString()
+    cache.remove(key)
+    lists.remove(key)
+    }
 
     /** The model to use for [config]: the best one the key can use that hasn't hit its limit. Throws when there is none. */
     fun resolve(http: OkHttpClient, config: ProviderConfig): String {
